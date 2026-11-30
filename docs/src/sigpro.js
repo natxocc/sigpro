@@ -600,17 +600,38 @@ export function h(tag, props = {}, ...children) {
       continue;
     }
 
+    if (key === 'bind') {
+      const s = typeof val === 'function' ? val : signal(val);
+      const type = props.type;
+      const isCheck = type === 'checkbox';
+      const isRadio = type === 'radio';
+      const isSelect = tag === 'select';
+      const eventType = (isCheck || isRadio || isSelect) ? 'change' : 'input';
+      const handler = e => s(e.target[isCheck ? 'checked' : 'value']);
+      if (isRadio) {
+        effect(() => setAttr(el, 'checked', s() === el.value, isSVG));
+      } else {
+        const attr = isCheck ? 'checked' : 'value';
+        effect(() => setAttr(el, attr, s(), isSVG));
+      }
+      el.addEventListener(eventType, handler);
+      (el._cln || (el._cln = [])).push(() => el.removeEventListener(eventType, handler));
+      continue;
+    }
+
     if (tag === 'select' && key === 'value') {
       deferredSelectValue = val;
       continue;
     }
 
-    if (key.startsWith('on') && typeof val === 'function') {
-      const ev = key.slice(2).toLowerCase();
-      el.addEventListener(ev, val);
-      (el._cln || (el._cln = [])).push(() => el.removeEventListener(ev, val));
-    } else if (key.startsWith('on') && val != null && val !== false) {
-      console.error(`[sigpro] "${key}" expects a function, got ${typeof val}`);
+    if (key.startsWith('on')) {
+      const parts = key.split('.');
+      const ev = parts.shift().slice(2).toLowerCase();
+      const mods = parts.map(m => MODIFIERS[m] || m);
+      let fn = val;
+      for (const m of mods) fn = m ? m(fn) : fn;
+      el.addEventListener(ev, fn);
+      (el._cln || (el._cln = [])).push(() => el.removeEventListener(ev, fn));
     } else if (typeof val === 'function') {
       effect(() => setAttr(el, key, val(), isSVG));
     } else {
@@ -730,17 +751,17 @@ export const slots = children => {
   )
 }
 
-/* HELPERS */
-export const onPrevent = fn => e => { e.preventDefault(); fn(e); };
-export const onStop = fn => e => { e.stopPropagation(); fn(e); };
-export const onSelf = fn => e => { if (e.target === e.currentTarget) fn(e); };
-export const onOnce = fn => { let c = false; return e => { if (!c) { c = true; fn(e); } }; };
-export const onDebounce = (ms, fn) => { let t; return e => { clearTimeout(t); t = setTimeout(() => fn(e), ms); }; };
-export const onKey = (key, fn) => e => { if (e.key === key) fn(e); };
-export const onEnter = fn => onKey("Enter", fn);
-export const onEscape = fn => onKey("Escape", fn);
-export const onContextMenu = fn => e => { e.preventDefault(); fn(e); };
-export const onRightClick = fn => e => { if (e.button === 2) fn(e); };
+const MODIFIERS = {
+  prevent: fn => e => { e.preventDefault(); fn(e); },
+  stop: fn => e => { e.stopPropagation(); fn(e); },
+  self: fn => e => { if (e.target !== e.currentTarget) return; fn(e); },
+  once: fn => { let c = false; return e => { if (!c) { c = true; fn(e); } }; },
+  contextmenu: fn => e => { e.preventDefault(); fn(e); },
+  rightclick: fn => e => { if (e.button === 2) fn(e); },
+  enter: fn => e => { if (e.key === 'Enter') fn(e); },
+  escape: fn => e => { if (e.key === 'Escape') fn(e); },
+};
+
 export const onSwipe = (dir, { distance = 50, threshold = 0.7 } = {}, fn) => {
   let sx, sy, active;
   const start = e => { const t = e.changedTouches || [e]; sx = t[0].clientX; sy = t[0].clientY; active = true; };
@@ -770,53 +791,4 @@ export const onPullRefresh = (threshold = 60, fn) => {
     h.addEventListener('touchstart', start, { passive: true });
     h.addEventListener('touchmove', move, { passive: true });
   };
-};
-export const bindvalue = s => ({ value: () => s(), oninput: e => s(e.target.value) });
-export const bindcheck = s => ({ checked: () => !!s(), onchange: e => s(e.target.checked) });
-
-export const resize = (el, opts = {}) => {
-  const { axis = 'both', min = 0, max = Infinity, handle, onStart, onResize, onEnd } = opts;
-  const w = signal(el.offsetWidth || 0);
-  const h = signal(el.offsetHeight || 0);
-
-  let sx, sy, sw, sh, active;
-
-  const start = e => {
-    if (handle && !handle.contains(e.target) && handle !== e.target) return;
-    const t = e.changedTouches || [e];
-    sx = t[0].clientX; sy = t[0].clientY;
-    sw = el.offsetWidth; sh = el.offsetHeight;
-    active = true;
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', end);
-    document.addEventListener('pointercancel', end);
-    if (onStart) onStart();
-  };
-
-  const move = e => {
-    if (!active) return;
-    const t = e.changedTouches || [e];
-    const dx = t[0].clientX - sx, dy = t[0].clientY - sy;
-    if (axis === 'x' || axis === 'both') {
-      const nw = Math.min(max, Math.max(min, sw + dx));
-      if (nw !== w()) w(nw);
-    }
-    if (axis === 'y' || axis === 'both') {
-      const nh = Math.min(max, Math.max(min, sh + dy));
-      if (nh !== h()) h(nh);
-    }
-    if (onResize) onResize({ w: w(), h: h() });
-  };
-
-  const end = () => {
-    if (!active) return;
-    active = false;
-    document.removeEventListener('pointermove', move);
-    document.removeEventListener('pointerup', end);
-    document.removeEventListener('pointercancel', end);
-    if (onEnd) onEnd();
-  };
-
-  el.addEventListener('mousedown', start);
-  return { w, h };
 };

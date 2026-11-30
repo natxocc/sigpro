@@ -76,9 +76,11 @@ const theme = signal('dark');
 div({ class: () => `box ${theme()}` }, 'Themed box');
 ```
 
-### 5. Form Inputs (Explicit, Not Magic)
+### 5. Form Inputs
 
-SigPro does **not** auto-bind `value` to signals. You wire the two directions explicitly:
+SigPro offers two ways to bind form inputs to signals: the explicit pattern (wire both directions yourself) and the `bind` prop (auto-detects the input type).
+
+**Explicit** — works identically for `input`, `textarea`, `select`, checkboxes, and radio groups. Deliberate and clear; breaks down the moment you need parse, format, or validation logic.
 
 ```javascript
 import { signal } from 'sigpro';
@@ -95,7 +97,18 @@ input({
 p(() => `Hello, ${name()}`);
 ```
 
-This is deliberate. Auto-binding hides behavior and breaks down the moment you need parse, format, or validation logic. Explicit is clearer and works identically for `input`, `textarea`, `select`, checkboxes, and radio groups.
+**`bind`** — auto-detects the input type. Text, radio, and textarea use `value`/`input`; checkbox uses `checked`/`change`; `select` uses `value`/`change`. The value may be a signal or a getter function.
+
+```javascript
+input({ type: 'text', bind: name });
+input({ type: 'checkbox', bind: agree });
+input({ type: 'radio', bind: color });
+textarea({ bind: bio });
+select({ bind: country }, [
+  option({ value: 'AR' }, 'Argentina'),
+  option({ value: 'ES' }, 'España'),
+]);
+```
 
 > **Boolean props** (`checked`, `disabled`, `readOnly`, `required`, `selected`, `open`, ...) are handled via the element property + attribute in sync, so `checked: false` on a previously checked input actually unchecks it. For `select`, `value` is deferred until children are appended (so it works with dynamically created `<option>`s).
 
@@ -111,6 +124,34 @@ const App = () =>
   div({}, [
     Button({ onClick: () => alert('clicked') }, 'Custom button')
   ]);
+```
+
+### 6. Event Modifiers
+
+Attach modifiers with dot-notation after the event name. Multiple modifiers chain left to right. Each modifier is a higher-order function: `modifier(fn)` returns a new handler that wraps `fn`.
+
+```javascript
+button({ onclick.prevent: saveForm })
+button({ onclick.stop.once: closeModal })
+input({ onkeydown.enter: submit })
+input({ onkeydown.escape: cancel })
+```
+
+Available modifiers: `prevent`, `stop`, `self`, `once`, `enter`, `escape`, `contextmenu`, `rightclick`.
+
+```javascript
+// Prevent default form submit
+form({ onsubmit.prevent: save })
+
+// Close a modal only when clicking the backdrop
+div({ onclick.self: closeModal })
+```
+
+**`debounce` and `key`** take an argument, so they don't fit dot-notation. Inline a wrapper instead:
+
+```javascript
+input({ oninput: e => { clearTimeout(t); t = setTimeout(() => save(e), 300); } });
+input({ onkeydown: e => { if (e.key === 'a') handle(e); } });
 ```
 
 **No `emit` helper.** Events flow through props: the parent passes `onX` and the child calls `props.onX(...)` directly. Simpler, no magic.
@@ -136,7 +177,8 @@ Attributes and reactive bindings work the same as HTML — everything goes throu
 | Prop | Behaviour |
 | :--- | :--- |
 | **`ref`** | `ref: (el) => ...` or `ref: { current: null }`. Provides direct access to the DOM node after creation. If the node is unmounted, the reference is **not** automatically cleared — handle that yourself if needed. |
-| **`on*`** | Any prop starting with `on` is treated as an event listener. Case-insensitive: `onclick`, `onClick`, `onINPUT` all normalize to `addEventListener('click')`, `addEventListener('input')`. Listeners are tracked and removed on cleanup. **Non-function values log a `console.error` and are skipped.** |
+| **`bind`** | Two-way binds a signal to a form control. Auto-detects the input type: `value`/`input` for text, radio, and textarea; `checked`/`change` for checkbox; `value`/`change` for `select`. The value may be a signal or a getter function. |
+| **`on*`** | Any prop starting with `on` is treated as an event listener. Case-insensitive: `onclick`, `onClick`, `onINPUT` all normalize to `addEventListener('click')`, `addEventListener('input')`. **Modifiers** via dot-notation: `onclick.prevent`, `onclick.stop.once`. Listeners are tracked and removed on cleanup. **Non-function values log a `console.error` and are skipped.** |
 | **`class` / `className`** | Both aliases work. Accepts a string or a reactive function. For HTML, uses `el.className = ...`; for SVG, uses `setAttribute('class', ...)`. |
 | **`style`** | Accepts a **string** or an **object** (reactive or static). String → `setAttribute('style', ...)`. Object → per-property diffing with `el.style[p] = v` (camelCase) and `el.style.setProperty('--var', v)` for CSS variables. Values of `null` or `false` remove the property. |
 | **`value` / `checked`** | Plain attributes. No auto-binding. Assign directly or via a reactive getter, and wire `oninput` yourself for the reverse direction. `checked` is specially handled to sync the property + attribute. |
@@ -209,6 +251,6 @@ mount(App, '#app');
 - `h` is the low-level DOM builder used internally by all tag helpers.
 - It supports reactive attributes, reactive children, event listeners, `ref`, reactive `style` (string or object), boolean props (`checked`, `disabled`, etc.), and SVG — all with automatic cleanup.
 - Security defaults block `innerHTML`/`outerHTML`/`srcdoc`, validate URL props, and auto-set `rel="noopener noreferrer"` on `target="_blank"` links.
-- **No built-in two-way binding, no `emit` helper.** Data flows in via props (`value: () => s()`) and out via `on*` handlers (`oninput: e => s(e.target.value)`). For convenience, use the `bindvalue` and `bindcheck` userland helpers.
+- **`bind` prop for two-way binding, no `emit` helper.** `bind` auto-detects input type (text/radio/textarea vs checkbox vs select). Data also flows in via props (`value: () => s()`) and out via `on*` handlers (`oninput: e => s(e.target.value)`).
 - Use `h` directly when you need a **dynamic tag name**; otherwise, prefer the tag helpers.
 - To make the tag name itself reactive, wrap the `h(...)` call in a reactive child function.
