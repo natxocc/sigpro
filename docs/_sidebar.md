@@ -28,3 +28,4 @@
 * **Guides**
   * [Global Store](api/global.md)
   * [HTML Converter](convert.md)
+  * [Live Preview](live.md)

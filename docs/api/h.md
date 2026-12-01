@@ -137,7 +137,18 @@ input({ onkeydown.enter: submit })
 input({ onkeydown.escape: cancel })
 ```
 
-Available modifiers: `prevent`, `stop`, `self`, `once`, `enter`, `escape`, `contextmenu`, `rightclick`.
+Available modifiers: `prevent`, `stop`, `self`, `once`, `enter`, `escape`, `contextmenu`, `rightclick`, `debounce`, `key`.
+
+Modifiers chain left to right. `debounce` and `key` take an argument in parentheses:
+
+```javascript
+button({ onclick.prevent: saveForm })
+button({ onclick.stop.once: closeModal })
+input({ onkeydown.enter: submit })
+input({ onkeydown.escape: cancel })
+input({ oninput.debounce(300): save })
+input({ onkeydown.key("Enter"): submit })
+```
 
 ```javascript
 // Prevent default form submit
@@ -145,13 +156,6 @@ form({ onsubmit.prevent: save })
 
 // Close a modal only when clicking the backdrop
 div({ onclick.self: closeModal })
-```
-
-**`debounce` and `key`** take an argument, so they don't fit dot-notation. Inline a wrapper instead:
-
-```javascript
-input({ oninput: e => { clearTimeout(t); t = setTimeout(() => save(e), 300); } });
-input({ onkeydown: e => { if (e.key === 'a') handle(e); } });
 ```
 
 **No `emit` helper.** Events flow through props: the parent passes `onX` and the child calls `props.onX(...)` directly. Simpler, no magic.

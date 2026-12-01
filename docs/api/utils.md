@@ -19,7 +19,18 @@ input({ onkeydown.enter: submit })
 input({ onkeydown.escape: cancel })
 ```
 
-Available modifiers: `prevent`, `stop`, `self`, `once`, `enter`, `escape`, `contextmenu`, `rightclick`.
+Available modifiers: `prevent`, `stop`, `self`, `once`, `enter`, `escape`, `contextmenu`, `rightclick`, `debounce`, `key`.
+
+Modifiers chain left to right. `debounce` and `key` take an argument in parentheses:
+
+```javascript
+button({ onclick.prevent: saveForm })
+button({ onclick.stop.once: closeModal })
+input({ onkeydown.enter: submit })
+input({ onkeydown.escape: cancel })
+input({ oninput.debounce(300): save })
+input({ onkeydown.key("Enter"): submit })
+```
 
 ### Usage
 
@@ -36,13 +47,10 @@ div({ class: "modal-overlay", onclick.self: closeModal }, [
 
 // Block the native context menu and show your own
 div({ oncontextmenu.prevent: openMenu }, "Right-click me");
-```
 
-**`debounce` and `key`** take an argument, so they don't fit dot-notation. Inline a wrapper instead:
-
-```javascript
-input({ oninput: e => { clearTimeout(t); t = setTimeout(() => save(e), 300); } });
-input({ onkeydown: e => { if (e.key === 'a') handle(e); } });
+// Debounce an input, or fire only on a specific key
+input({ oninput.debounce(300): save });
+input({ onkeydown.key("Enter"): submit });
 ```
 
 ---

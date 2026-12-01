@@ -627,9 +627,18 @@ export function h(tag, props = {}, ...children) {
     if (key.startsWith('on')) {
       const parts = key.split('.');
       const ev = parts.shift().slice(2).toLowerCase();
-      const mods = parts.map(m => MODIFIERS[m] || m);
       let fn = val;
-      for (const m of mods) fn = m ? m(fn) : fn;
+      for (const part of parts) {
+        const m = part.match(/(\w+)\s*(?:\((.*)\))?$/);
+        if (!m) continue;
+        const name = m[1];
+        const mod = MODIFIERS[name];
+        if (!mod) continue;
+        const args = m[2]
+          ? JSON.parse(`[${m[2].replace(/'/g, '"')}]`)
+          : [];
+        fn = mod(...args, fn);
+      }
       el.addEventListener(ev, fn);
       (el._cln || (el._cln = [])).push(() => el.removeEventListener(ev, fn));
     } else if (typeof val === 'function') {
@@ -760,6 +769,8 @@ const MODIFIERS = {
   rightclick: fn => e => { if (e.button === 2) fn(e); },
   enter: fn => e => { if (e.key === 'Enter') fn(e); },
   escape: fn => e => { if (e.key === 'Escape') fn(e); },
+  debounce: (ms, fn) => { let t; return e => { clearTimeout(t); t = setTimeout(() => fn(e), ms); }; },
+  key: (key, fn) => e => { if (e.key === key) fn(e); },
 };
 
 export const onSwipe = (dir, { distance = 50, threshold = 0.7 } = {}, fn) => {
@@ -791,4 +802,51 @@ export const onPullRefresh = (threshold = 60, fn) => {
     h.addEventListener('touchstart', start, { passive: true });
     h.addEventListener('touchmove', move, { passive: true });
   };
+};
+
+export const resize = (el, opts = {}) => {
+  const { axis = 'both', min = 0, max = Infinity, handle, onStart, onResize, onEnd } = opts;
+  const w = signal(el.offsetWidth || 0);
+  const h = signal(el.offsetHeight || 0);
+
+  let sx, sy, sw, sh, active;
+
+  const start = e => {
+    if (handle && !handle.contains(e.target) && handle !== e.target) return;
+    const t = e.changedTouches || [e];
+    sx = t[0].clientX; sy = t[0].clientY;
+    sw = el.offsetWidth; sh = el.offsetHeight;
+    active = true;
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    if (onStart) onStart();
+  };
+
+  const move = e => {
+    if (!active) return;
+    const t = e.changedTouches || [e];
+    const dx = t[0].clientX - sx, dy = t[0].clientY - sy;
+    if (axis === 'x' || axis === 'both') {
+      const nw = Math.min(max, Math.max(min, sw + dx));
+      if (nw !== w()) w(nw);
+    }
+    if (axis === 'y' || axis === 'both') {
+      const nh = Math.min(max, Math.max(min, sh + dy));
+      if (nh !== h()) h(nh);
+    }
+    if (onResize) onResize({ w: w(), h: h() });
+  };
+
+  const end = () => {
+    if (!active) return;
+    active = false;
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', end);
+    document.removeEventListener('pointercancel', end);
+    if (onEnd) onEnd();
+  };
+
+  el.addEventListener('mousedown', start);
+  return { w, h };
 };
