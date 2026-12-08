@@ -427,20 +427,22 @@ export function watch(source, cb, { immediate = false } = {}) {
 }
 
 export function local(key, initial) {
-  let value = initial;
-  let last;
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw !== null) { value = JSON.parse(raw); last = raw; }
-  } catch { }
+  const store = typeof localStorage !== 'undefined' ? localStorage : null;
+  let raw = null;
+  if (store) { try { raw = store.getItem(key); } catch {} }
+  let value = initial, last = null;
+  if (raw !== null) { try { value = JSON.parse(raw); last = raw; } catch {} }
+
   const s = signal(value);
-  effect(() => {
+  return (...args) => {
+    if (!args.length) return s();
+    const next = args[0];
+    if (!Object.is(s(), next)) s(next);
     try {
       const json = JSON.stringify(s());
-      if (last !== json) { localStorage.setItem(key, json); last = json; }
-    } catch { }
-  });
-  return s;
+      if (json !== last && store) { store.setItem(key, json); last = json; }
+    } catch {}
+  };
 }
 
 // ============================================================================
