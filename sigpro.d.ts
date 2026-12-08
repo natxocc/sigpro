@@ -273,8 +273,16 @@ export interface RouterFn {
   path(): string;
 }
 
-/** Creates a hash-based router component. */
+/** Creates a router component (hash or history mode). */
 export function router(routes: RouteDefinition[]): RouterFn;
+
+/**
+ * Switches the routing strategy between `'hash'` (default, `#/...`) and
+ * `'history'` (clean URLs via `pushState`). Passing anything other than those
+ * two values is a no-op. Only one navigation listener is ever active, so
+ * switching modes never leaks listeners.
+ */
+export function setRouterMode(mode: 'hash' | 'history'): void;
 
 /** Current path as a reactive signal (without leading `#`). */
 export const currentPath: Signal<string>;

@@ -1,6 +1,6 @@
 # Routing: `router( )`
 
-SigPro includes a lightweight **hash router** for single-page applications. It matches `window.location.hash` against a list of route patterns, renders the matching component, and disposes the previous view automatically.
+SigPro includes a lightweight router for single-page applications with two history strategies: **hash** (`#/...`) and **history** (clean URLs via `pushState`). It matches the current path against a list of route patterns, renders the matching component, and disposes the previous view automatically.
 
 ## Function Signature
 
@@ -17,7 +17,29 @@ interface Route {
 
 The route component receives the route parameters as its first argument.
 
-> **Availability:** `router`, `currentPath`, and `routerParams` are exported from `sigpro/router`. Import them by name: `import { router, currentPath, routerParams } from 'sigpro/router'`.
+> **Availability:** `router`, `currentPath`, `routerParams`, and `setRouterMode` are exported from `sigpro/router`. Import them by name: `import { router, currentPath, routerParams, setRouterMode } from 'sigpro/router'`.
+
+---
+
+## Hash vs History Mode
+
+By default the router uses **hash** history (`#/...`). This works on any static host without server config. Switch to **history** mode (clean URLs via `pushState`, no `#`) with `setRouterMode`:
+
+```javascript
+import { setRouterMode } from 'sigpro/router';
+
+setRouterMode('history'); // clean URLs: /about instead of #/about
+```
+
+Valid values are `'hash'` (default) and `'history'`. Passing anything else is a **no-op**, so it is safe to call at runtime or conditionally.
+
+**Behaviour per mode:**
+
+- `router.to(path)` writes `location.hash` in hash mode, or calls `history.pushState` in history mode.
+- Browser **Back / Forward** works out of the box in both modes (`hashchange` for hash, `popstate` for history).
+- Links: in hash mode use `<a href="#/about">`; in history mode use clean links `<a href="/about">`.
+
+> **No listener leaks.** The router attaches a single navigation listener. Switching modes removes the old one and attaches the new — only one is ever active, so toggling `setRouterMode` never accumulates listeners.
 
 ---
 
@@ -170,14 +192,14 @@ console.log(router.path()); // "/user/42"  or  "/users?page=2"
 
 ### Links
 
-Use regular `<a>` tags with an `href` starting with `#/`:
+In **hash** mode use regular `<a>` tags with an `href` starting with `#/`:
 
 ```javascript
 a({ href: '#/about' }, 'About');
 a({ href: '#/user/42' }, 'User 42');
 ```
 
-No special handling is required — the router listens to `hashchange`.
+No special handling is required — the router listens to `hashchange`. In **history** mode use clean links (`<a href="/about">`) and normal browser navigation drives the router via `popstate`.
 
 ---
 
@@ -356,7 +378,8 @@ See [Vite Plugin](api/vite.md) for the plugin that wires it up.
 | Function / Signal | Description |
 | :--- | :--- |
 | `router(routes)` | Returns a component. Pass to `mount` or call inside another component as `Router()`. |
-| `router.to(path)` | Navigate to a path (updates `window.location.hash`). |
+| `setRouterMode(mode)` | Switch routing strategy: `'hash'` (default) or `'history'` (clean URLs). No-op with an invalid value; leaks no listeners on switch. |
+| `router.to(path)` | Navigate to a path (`location.hash` in hash mode, `pushState` in history mode). |
 | `router.back()` | Go back in browser history. |
 | `router.path()` | Current path string (no `#`, includes query). |
 | `currentPath` | Signal: current path (with query). |
