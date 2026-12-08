@@ -1,14 +1,36 @@
 // sigpro.router.js
 import { signal, effect } from 'sigpro';
 
-export const currentPath = signal(
-  typeof window !== 'undefined' ? location.hash.slice(1) || '/' : '/'
-);
+// Hash o History (pushState, sin "#"). Modo por defecto: hash. Cambia con setRouterMode('history').
+let mode = 'hash';
+let navListener;
+
+function readPath() {
+  if (typeof window === 'undefined') return '/';
+  return mode === 'hash' ? (location.hash.slice(1) || '/') : location.pathname + location.search;
+}
+
+function onNavigate() { currentPath(readPath()); }
+
+function attachNav() {
+  const type = mode === 'hash' ? 'hashchange' : 'popstate';
+  navListener = { type, fn: onNavigate };
+  addEventListener(type, navListener.fn);
+}
+
+// Conmutea entre hash e history sin acumular listeners (uno solo activo).
+export function setRouterMode(next) {
+  if ((next !== 'history' && next !== 'hash') || next === mode) return;
+  mode = next;
+  if (navListener) removeEventListener(navListener.type, navListener.fn);
+  attachNav();
+  currentPath(readPath());
+}
+
+export const currentPath = signal(readPath());
 export const routerParams = signal({});
 
-if (typeof window !== 'undefined') {
-  addEventListener('hashchange', () => currentPath(location.hash.slice(1) || '/'));
-}
+if (typeof window !== 'undefined') attachNav();
 
 let hmrTick, hmrRegistry;
 
@@ -87,6 +109,10 @@ export const router = (routes) => {
   return hook;
 };
 
-router.to = path => location.hash = '#/' + path.replace(/^\//, '');
+router.to = path => {
+  const p = '/' + path.replace(/^\//, '');
+  if (mode === 'history') history.pushState({}, '', p);
+  else location.hash = '#/' + p;
+};
 router.back = () => history.back();
 router.path = () => currentPath();
