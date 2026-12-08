@@ -466,11 +466,14 @@ const BOOLEAN_PROPS = new Set([
   'muted', 'noValidate', 'open', 'playsInline', 'readOnly', 'required', 'reversed', 'selected',
 ]);
 
+// Attributes whose values must pass URL sanitisation (guards against javascript: etc.).
+const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'poster', 'data', 'xlink:href']);
+
 function setAttr(el, key, res, isSVG) {
   const k = key.toLowerCase();
   if (k === 'innerhtml' || k === 'outerhtml' || k === 'srcdoc') return;
   if (k.startsWith('on') && res != null && res !== false) return;
-  if (/^(href|src|action|formaction|poster|data|xlink:href)$/i.test(key) && res != null && res !== false) {
+  if (URL_ATTRS.has(k) && res != null && res !== false) {
     if (typeof res !== 'string') return;
     try {
       const proto = new URL(res, 'https://placeholder.invalid/').protocol;
