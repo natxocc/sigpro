@@ -6,7 +6,6 @@ Blazing fast, zero-overhead, vanilla JS renderer with atomic reactivity.
 ![js size](https://img.shields.io/badge/js_size-~4_kB_brotli-blue)
 [![license](https://img.shields.io/npm/l/sigpro)](https://github.com/natxocc/sigpro/blob/main/LICENSE)
 
-
 ---
 
 ![igna](./igna.png)
