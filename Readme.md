@@ -1,4 +1,4 @@
-# `SigPro`
+# `ignaJS`
 
 Blazing fast, zero-overhead, vanilla JS renderer with atomic reactivity.
 
@@ -14,18 +14,18 @@ Blazing fast, zero-overhead, vanilla JS renderer with atomic reactivity.
 
 ---
 
-## Why SigPro?
+## Why ignaJS?
 
 After years of building within closed ecosystems like **React, Vue, or Svelte**—spending countless hours mastering their internal rules and extra development time on abstractions—we must face an inevitable truth: all those complex "wrappers" must ultimately be translated back into Pure JavaScript for the browser to understand.
 
-That extra development time and the cognitive load of "learning the framework" instead of "learning the language" is exactly what **SigPro** eliminates. If the final destination is always JS, why not use a Pure JS-based system that drastically simplifies coding with a readable, vanilla, and remarkably fast architecture?
+That extra development time and the cognitive load of "learning the framework" instead of "learning the language" is exactly what **ignaJS** eliminates. If the final destination is always JS, why not use a Pure JS-based system that drastically simplifies coding with a readable, vanilla, and remarkably fast architecture?
 
 * **Atomic Precision:** Powered by an **alien-signals**-class push-pull reactive core. State is bound directly to DOM nodes—when a value changes, **only that specific node updates**. No diffing, no virtual tree, no wasted work.
-* **Zero-Hydration Bottlenecks:** No 100KB bundles or complex build steps. SigPro is pure, optimized JavaScript tailored for the browser's native engine.
+* **Zero-Hydration Bottlenecks:** No 100KB bundles or complex build steps. ignaJS is pure, optimized JavaScript tailored for the browser's native engine.
 * **Lazy Computation:** `computed()` is lazy and verified with `checkDirty`. Effects don't re-run when a dependency's value didn't actually change.
 * **Build-Tool Agnostic:** Total freedom. Use it with **Vite, Webpack, or Rollup** for enterprise projects, or simply import it via a **`<script type="module">` tag** for rapid prototyping. No tooling required.
-* **Zero-Scale Bloat:** Unlike other frameworks where the bundle grows exponentially, SigPro's footprint remains **flat and predictable**.
-* **Premium DX:** Forget boilerplate imports. SigPro injects an elegant, functional syntax (`div()`, `button()`, `span()`) directly into your scope (via `exposeTags()`) for a **"Zero-Import"** workflow.
+* **Zero-Scale Bloat:** Unlike other frameworks where the bundle grows exponentially, ignaJS's footprint remains **flat and predictable**.
+* **Premium DX:** Forget boilerplate imports. ignaJS injects an elegant, functional syntax (`div()`, `button()`, `span()`) directly into your scope (via `exposeTags()`) for a **"Zero-Import"** workflow.
 * **Fully Loaded:** Built-in Hash Routing, native **`localStorage` persistence**, **SVG support**, and automatic cleanup of listeners and scopes—all in a single file.
 * **No Memory Leaks:** Scopes cascade idempotently. Event listeners are tracked and removed with the node. Computeds die with their owners.
 
@@ -173,7 +173,7 @@ router.path(); // current path
 
 ## Performance Without Compromise
 
-| Feature | **SigPro** | React / Vue | Svelte |
+| Feature | **ignaJS** | React / Vue | Svelte |
 | :--- | :--- | :--- | :--- |
 | **Payload (Brotli)** | **~4KB** | ~30KB - 50KB | ~5KB (Compiled Runtime) |
 | **State Logic** | **Push-pull Signals** | Virtual DOM Diffing | Compiler Dirty Bits |
@@ -216,19 +216,19 @@ npm install sigpro
 
 -----
 
-## What SigPro Is Not
+## What ignaJS Is Not
 
-SigPro has **not** a custom compiler, no virtual DOM and no JSX transform — but its h() is shaped exactly like a JSX createElement, so JSX works if you bring your own transform. It is:
+ignaJS has **not** a custom compiler, no virtual DOM and no JSX transform — but its h() is shaped exactly like a JSX createElement, so JSX works if you bring your own transform. It is:
 
 - **Vanilla JS** with a reactive core.
 - **Explicit**: `signal()`, `computed()`, `effect()` — no overloaded operators, no magic argument-type dispatch.
 - **Minimal**: only the primitives needed to build UIs, not a kitchen sink.
 
-If you want to compile, force bundled builds, or assemble elaborate application structures, SigPro is not that. If you want the rawest, smallest reactive renderer that stays out of your way, it is.
+If you want to compile, force bundled builds, or assemble elaborate application structures, ignaJS is not that. If you want the rawest, smallest reactive renderer that stays out of your way, it is.
 
 -----
 
 ## License
 
-MIT © 2026 **SigPro Team**.
+MIT © 2026 **ignaJS Team**.
 *Engineered for speed, designed for clarity, built for the modern web.*

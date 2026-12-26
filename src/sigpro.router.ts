@@ -3,7 +3,7 @@
  * Exports: router(), currentPath, routerParams, setRouterMode.
  * ========================================================================== */
 
-import { signal, effect } from './sigpro.js';
+import { signal, effect, computed, h, untrack } from './sigpro.js';
 import type { Signal } from './sigpro.js';
 
 /** A route entry: path pattern and the component/node rendered for it. */
@@ -118,7 +118,7 @@ export const router = ((routes: RouteDefinition[]) => {
 
   const hook = document.createElement('div') as HTMLElement & AugNode;
   hook.classList.add('router-hook');
-  let scopeStop: (() => void) | undefined, lastPath: string | undefined, lastComponent: any;
+  let lastPath: string | undefined, lastComponent: any;
 
   const clearHook = () => {
     const stack: any[] = [...hook.childNodes];
@@ -131,10 +131,15 @@ export const router = ((routes: RouteDefinition[]) => {
     hook.replaceChildren();
   };
 
+  // Route matching only depends on the path, not on ?query/#hash changes.
+  // Reading a computed keeps the router effect from re-running (and disposing
+  // its rendered subtree) when only the query string changes.
+  const routePath = computed(() => currentPath().split(/[?#]/)[0]);
+
   const effectStop = effect(() => {
     if (hot) hmrTick!();
 
-    const hash = currentPath().split(/[?#]/)[0];
+    const hash = routePath();
     const p2 = hash.split('/').filter(Boolean);
 
     let matched = compiled.find(r => {
@@ -160,19 +165,26 @@ export const router = ((routes: RouteDefinition[]) => {
     if (hash === lastPath && component === lastComponent) return;
     lastPath = hash; lastComponent = component;
 
-    if (scopeStop) { scopeStop(); scopeStop = undefined; }
     clearHook();
     routerParams(params);
 
-    scopeStop = effect(() => {
-      const node: any = typeof component === 'function' ? component(params) : component;
-      hook.replaceChildren(...(node == null ? [] : Array.isArray(node) ? node : [node]));
-    });
+    // Mount the component untracked: the router effect must depend only on the
+    // route path, never on signals the page reads during its setup (user(),
+    // timezone(), ...). h() wraps the component in an effectScope that owns the
+    // page's effects for cleanup; without untrack() that scope links to the
+    // router effect, so any setup read would subscribe it and every write would
+    // re-run it — re-instantiating the page and resetting its state.
+    const node: any = component == null
+      ? null
+      : untrack(() => typeof component === 'function' ? h(component as any, params) : component);
+    const nodes = (Array.isArray(node) ? node.flat(Infinity) : [node])
+      .filter((n: any) => n != null && n !== false && n !== true);
+    hook.replaceChildren(...nodes);
   });
 
   hook._stopScope = () => {
-    if (scopeStop) { scopeStop(); scopeStop = undefined; }
     effectStop();
+    clearHook();
   };
   return hook;
 }) as unknown as RouterStatic;
